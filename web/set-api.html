@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Set API URL</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h2>Set API Base URL</h2>
+      <a href="index.html">Back to Feed</a>
+    </div>
+
+    <div class="card pad">
+      <p class="muted">
+        Because you selected <strong>LoadBalancer</strong> services, the API will have its own external URL/IP.
+        Paste it here, e.g. <code>http://20.123.45.67</code> (or <code>https://your-domain</code> if you later add TLS).
+      </p>
+
+      <div class="row">
+        <input id="base" placeholder="API Base URL (no /api)" />
+        <button id="save">Save</button>
+      </div>
+
+      <p id="msg" class="muted"></p>
+      <p id="err" class="error"></p>
+
+      <hr/>
+      <div class="muted">
+        Current value: <code id="current"></code>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    const current = localStorage.getItem("API_BASE") || "";
+    document.getElementById("current").textContent = current || "(not set)";
+    document.getElementById("base").value = current;
+
+    document.getElementById("save").addEventListener("click", async () => {
+      const err = document.getElementById("err");
+      const msg = document.getElementById("msg");
+      err.textContent = "";
+      msg.textContent = "";
+
+      let v = document.getElementById("base").value.trim();
+      if (!v) {
+        localStorage.removeItem("API_BASE");
+        msg.textContent = "Cleared. Frontend will try same-origin calls.";
+        document.getElementById("current").textContent = "(not set)";
+        return;
+      }
+      // Normalize
+      v = v.replace(/\/$/, "");
+      localStorage.setItem("API_BASE", v);
+      msg.textContent = "Saved ✅ Now go back to the feed and refresh.";
+      document.getElementById("current").textContent = v;
+    });
+  </script>
+</body>
+</html>

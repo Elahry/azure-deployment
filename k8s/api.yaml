@@ -1,0 +1,53 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: photo-api
+  namespace: photos
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: photo-api
+  template:
+    metadata:
+      labels:
+        app: photo-api
+    spec:
+      containers:
+        - name: photo-api
+          image: <ACR_LOGIN_SERVER>/photo-api:1.0
+          ports:
+            - containerPort: 80
+          env:
+            - name: COSMOS_ENDPOINT
+              valueFrom: { secretKeyRef: { name: app-secrets, key: COSMOS_ENDPOINT } }
+            - name: COSMOS_KEY
+              valueFrom: { secretKeyRef: { name: app-secrets, key: COSMOS_KEY } }
+            - name: COSMOS_DB_NAME
+              valueFrom: { secretKeyRef: { name: app-secrets, key: COSMOS_DB_NAME } }
+            - name: COSMOS_CONTAINER_PHOTOS
+              valueFrom: { secretKeyRef: { name: app-secrets, key: COSMOS_CONTAINER_PHOTOS } }
+            - name: COSMOS_CONTAINER_COMMENTS
+              valueFrom: { secretKeyRef: { name: app-secrets, key: COSMOS_CONTAINER_COMMENTS } }
+            - name: COSMOS_CONTAINER_RATINGS
+              valueFrom: { secretKeyRef: { name: app-secrets, key: COSMOS_CONTAINER_RATINGS } }
+            - name: STORAGE_ACCOUNT_NAME
+              valueFrom: { secretKeyRef: { name: app-secrets, key: STORAGE_ACCOUNT_NAME } }
+            - name: STORAGE_ACCOUNT_KEY
+              valueFrom: { secretKeyRef: { name: app-secrets, key: STORAGE_ACCOUNT_KEY } }
+            - name: STORAGE_CONTAINER
+              valueFrom: { secretKeyRef: { name: app-secrets, key: STORAGE_CONTAINER } }
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: photo-api-lb
+  namespace: photos
+spec:
+  type: LoadBalancer
+  selector:
+    app: photo-api
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

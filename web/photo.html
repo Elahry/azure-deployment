@@ -1,0 +1,121 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Photo</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <div class="row" style="flex:0;">
+        <a href="index.html">← Back</a>
+        <a href="set-api.html">Set API URL</a>
+      </div>
+      <span class="badge">Consumer view</span>
+    </div>
+
+    <div id="notice"></div>
+    <p id="err" class="error"></p>
+
+    <div id="photoCard" class="card" style="display:none;">
+      <img id="img" src="" alt="">
+      <div class="pad">
+        <h2 id="title"></h2>
+        <div class="muted" id="meta"></div>
+        <p id="caption"></p>
+
+        <div class="row" style="align-items:center;">
+          <input id="userId" value="consumer-demo" placeholder="User ID (demo)" />
+          <select id="stars">
+            <option>1</option><option>2</option><option>3</option><option>4</option><option selected>5</option>
+          </select>
+          <button id="btnRate">Rate</button>
+        </div>
+
+        <hr/>
+
+        <h3>Comments</h3>
+        <div class="row">
+          <input id="comment" placeholder="Write a comment..." />
+          <button id="btnComment">Post</button>
+        </div>
+
+        <div id="comments" style="margin-top:12px; display:grid; gap:8px;"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("notice").innerHTML = apiBaseNoticeHtml();
+
+    const id = qs("id");
+    const err = document.getElementById("err");
+
+    async function load() {
+      if (!id) throw new Error("Missing id in URL (?id=...)");
+      err.textContent = "";
+
+      const data = await api(`/api/photos/${encodeURIComponent(id)}`);
+      const p = data.photo;
+
+      document.getElementById("photoCard").style.display = "block";
+      document.getElementById("img").src = p.blobUrl;
+      document.getElementById("title").textContent = p.title;
+
+      const people = (p.peoplePresent || []).join(", ") || "—";
+      const rating = `${Number(p.ratingAvg || 0).toFixed(1)} ⭐ (${p.ratingCount || 0})`;
+      document.getElementById("meta").textContent = `Location: ${p.location} | People: ${people} | Rating: ${rating}`;
+      document.getElementById("caption").textContent = p.caption;
+
+      const list = document.getElementById("comments");
+      list.innerHTML = "";
+      for (const c of (data.comments || [])) {
+        const div = document.createElement("div");
+        div.className = "card pad";
+        div.innerHTML = `
+          <div><strong>${escapeHtml(c.userId)}</strong> <span class="muted">(${new Date(c.createdAt).toLocaleString()})</span></div>
+          <div>${escapeHtml(c.text)}</div>
+        `;
+        list.appendChild(div);
+      }
+    }
+
+    document.getElementById("btnComment").addEventListener("click", async () => {
+      try {
+        const userId = document.getElementById("userId").value.trim() || "consumer-demo";
+        const text = document.getElementById("comment").value.trim();
+        if (!text) return;
+
+        await api(`/api/photos/${encodeURIComponent(id)}/comments`, {
+          method: "POST",
+          body: JSON.stringify({ userId, text })
+        });
+        document.getElementById("comment").value = "";
+        await load();
+      } catch (e) {
+        err.textContent = e.message || String(e);
+      }
+    });
+
+    document.getElementById("btnRate").addEventListener("click", async () => {
+      try {
+        const userId = document.getElementById("userId").value.trim() || "consumer-demo";
+        const stars = Number(document.getElementById("stars").value);
+
+        await api(`/api/photos/${encodeURIComponent(id)}/ratings`, {
+          method: "POST",
+          body: JSON.stringify({ userId, stars })
+        });
+        await load();
+      } catch (e) {
+        err.textContent = e.message || String(e);
+      }
+    });
+
+    load().catch(e => err.textContent = e.message || String(e));
+  </script>
+</body>
+</html>

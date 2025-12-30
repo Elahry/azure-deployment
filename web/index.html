@@ -1,0 +1,82 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Photo Share - Feed</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <div class="topbar">
+      <h2>Photo Feed</h2>
+      <div class="row" style="flex:0;">
+        <a href="upload.html">Creator Upload</a>
+        <a href="set-api.html">Set API URL</a>
+      </div>
+    </div>
+
+    <div id="notice"></div>
+
+    <div class="row">
+      <input id="q" placeholder="Search title/caption..." />
+      <input id="location" placeholder="Filter location..." />
+      <input id="person" placeholder="Filter person..." />
+      <button id="btnSearch">Search</button>
+    </div>
+
+    <p id="msg" class="error"></p>
+
+    <div id="grid" class="grid"></div>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    document.getElementById("notice").innerHTML = apiBaseNoticeHtml();
+
+    async function load() {
+      const q = document.getElementById("q").value.trim();
+      const location = document.getElementById("location").value.trim();
+      const person = document.getElementById("person").value.trim();
+
+      const url = `/api/photos?q=${encodeURIComponent(q)}&location=${encodeURIComponent(location)}&person=${encodeURIComponent(person)}`;
+
+      document.getElementById("msg").textContent = "";
+      const grid = document.getElementById("grid");
+      grid.innerHTML = "";
+
+      const data = await api(url);
+      const items = data.items || [];
+
+      if (!items.length) {
+        grid.innerHTML = `<div class="muted">No photos yet. Upload one.</div>`;
+        return;
+      }
+
+      for (const p of items) {
+        const el = document.createElement("a");
+        el.href = `photo.html?id=${encodeURIComponent(p.id)}`;
+        el.style.textDecoration = "none";
+        el.style.color = "inherit";
+        el.innerHTML = `
+          <div class="card">
+            <img src="${p.blobUrl}" alt="">
+            <div class="pad">
+              <div><strong>${escapeHtml(p.title)}</strong></div>
+              <div class="muted">${escapeHtml(p.location || "")}</div>
+              <div class="muted">${Number(p.ratingAvg || 0).toFixed(1)} ⭐ (${p.ratingCount || 0})</div>
+            </div>
+          </div>
+        `;
+        grid.appendChild(el);
+      }
+    }
+
+    document.getElementById("btnSearch").addEventListener("click", () => {
+      load().catch(e => document.getElementById("msg").textContent = e.message);
+    });
+
+    load().catch(e => document.getElementById("msg").textContent = e.message);
+  </script>
+</body>
+</html>

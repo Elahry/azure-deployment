@@ -1,0 +1,6 @@
+**/node_modules
+**/dist
+**/.git
+**/.vscode
+k8s/secrets.yaml
+api/local.settings.json
